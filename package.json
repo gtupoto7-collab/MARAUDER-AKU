@@ -1,0 +1,10 @@
+{
+  "name": "marauder-aku",
+  "version": "1.0.0",
+  "description": "MARAUDER-AI Real LLM Agent Ecosystem",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  }
+}
