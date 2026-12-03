@@ -1,10 +1,14 @@
 {
   "name": "marauder-aku",
   "version": "1.0.0",
-  "description": "MARAUDER-AI Real LLM Agent Ecosystem",
+  "description": "MARAUDER-AKU Autonomous AI Orchestrator, Web Platform & Monitoring Hub",
   "type": "module",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node server.js",
+    "mission": "node marauder.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }
