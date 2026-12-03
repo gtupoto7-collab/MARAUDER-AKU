@@ -117,6 +117,20 @@ async function runMarauderAutonomousCore({ message, mode, history, attachment, p
     };
   }
 
+  if (lower.includes('wordpress') || lower.includes('word pres') || lower.includes('wp') || lower.includes('functions.php')) {
+    const brandName = escapeHtml(rawMsg.slice(0, 65) || 'WordPress SEO');
+    return {
+      reply:
+        `MARAUDER-AKU WordPress SEO Core подготви специализирани файлове/снипети за: "${brandName}"${mediaNote}\n\n` +
+        `1. \`functions.php\` (добави в child темата или чрез code snippet плъгин):\n` +
+        `\`\`\`php\n<?php\nadd_action('wp_head', function () {\n  if (is_admin()) return;\n  $title = wp_get_document_title();\n  $desc = is_singular() ? wp_strip_all_tags(get_the_excerpt() ?: '${brandName}') : '${brandName}';\n  $desc = mb_substr(trim($desc), 0, 155);\n  echo '<meta name="description" content="' . esc_attr($desc) . '" />\n';\n  echo '<meta property="og:title" content="' . esc_attr($title) . '" />\n';\n  echo '<meta property="og:description" content="' . esc_attr($desc) . '" />\n';\n  echo '<meta property="og:type" content="website" />\n';\n}, 5);\n\nadd_action('wp_footer', function () {\n  $schema = [\n    '@context' => 'https://schema.org',\n    '@type' => 'Organization',\n    'name' => '${brandName}',\n    'url' => home_url('/')\n  ];\n  echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>\n';\n});\n```\`\`\n\n` +
+        `2. \`robots.txt\` (в корена на WordPress сайта):\n` +
+        `\`\`\`text\nUser-agent: *\nAllow: /\nAllow: /wp-admin/admin-ajax.php\nDisallow: /wp-admin/\nDisallow: /wp-login.php\nSitemap: ${baseUrl}/sitemap_index.xml\n```\`\`\n\n` +
+        `• Практически съвет за WordPress: избягвай дублирани заглавия/тагове, дръж постоянните връзки на „Име на публикация“ и подай картата на сайта в Google Search Console.`,
+      engine: 'MARAUDER WordPress SEO Core'
+    };
+  }
+
   if (lower.includes('seo') || lower.includes('мета') || lower.includes('sitemap') || lower.includes('индекс')) {
     const topic = escapeHtml(rawMsg.slice(0, 70) || 'MARAUDER-AKU AI Platform');
     return {
