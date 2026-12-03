@@ -99,7 +99,7 @@
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
     }
-    .sidebar, .chat-box {
+    .sidebar, .chat-box, .artifact-box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -147,6 +147,26 @@
       flex-direction: column;
       gap: 8px;
     }
+    .templates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tpl-btn {
+      text-align: left;
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tpl-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
     video {
       width: 100%;
       border-radius: 8px;
@@ -170,6 +190,7 @@
       font-size: 12px;
     }
     .tool-btn:hover { border-color: var(--cyan); color: #ffffff; }
+    .tool-btn.active { border-color: var(--cyan); color: #ffffff; background: rgba(34, 211, 238, 0.16); }
     .tool-btn.recording {
       border-color: var(--red);
       background: rgba(255, 59, 78, 0.25);
@@ -218,6 +239,39 @@
       border-radius: 8px;
       margin-top: 8px;
       display: block;
+    }
+    .artifact-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .artifact-code {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #bae6fd;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre;
+    }
+    .artifact-frame {
+      width: 100%;
+      min-height: 240px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+    }
+    .artifact-frame.active {
+      display: block;
+    }
+    .artifact-code.hidden {
+      display: none;
     }
     .attachment-bar {
       display: none;
@@ -301,6 +355,16 @@
         <button class="mode-btn" data-mode="agent">Autonomous Agent</button>
       </div>
 
+      <div class="section-title">Burzi shabloni</div>
+      <div class="templates-grid" id="templateList">
+        <button class="tpl-btn" data-mode="web" data-prompt="Napravi landing stranica za biznes sait s opisanie na uslugite i buton za vruzka">Biznes sait</button>
+        <button class="tpl-btn" data-mode="web" data-prompt="Napravi sait za restorant s meniu, rezervacii i kontakti">Restorant sait</button>
+        <button class="tpl-btn" data-mode="web" data-prompt="Napravi SEO paket s meta tagove, schema i sitemap za ueb platforma">SEO paket</button>
+        <button class="tpl-btn" data-mode="coding" data-prompt="Napishi node.js kod modul za validaciq na zaqvki i obrabotka na greshki">Kod / API modul</button>
+        <button class="tpl-btn" data-mode="agent" data-prompt="Napravi bot router za komandi i avtomatizaciq na zadachi">Bot router</button>
+        <button class="tpl-btn" data-mode="security" data-prompt="Napravi audit na sigurnostta za ueb survur i proverka na logove">Audit sigurnost</button>
+      </div>
+
       <div class="section-title">Video &amp; Screen Studio</div>
       <div class="media-box">
         <video id="videoPreview" autoplay playsinline muted></video>
@@ -334,6 +398,19 @@
         <textarea id="promptInput" placeholder="Napishi komanda, kod, vupros ili diktuvai s glas..."></textarea>
         <button class="send-btn" id="sendBtn">Izprati</button>
       </div>
+
+      <div class="artifact-box" id="artifactBox">
+        <div class="artifact-header">
+          <span class="section-title" id="artifactTitle">Kod / Pregled (nqma generiran blok oshte)</span>
+          <div class="btn-row" style="flex:0;">
+            <button class="tool-btn active" id="tabCodeBtn" style="flex:0;">Kod</button>
+            <button class="tool-btn" id="tabPreviewBtn" style="flex:0;">Pregled</button>
+            <button class="tool-btn" id="copyCodeBtn" style="flex:0;">Kopirai</button>
+          </div>
+        </div>
+        <pre class="artifact-code" id="artifactCode">// Tuka shte se poqvi posledniqt generiran kod ili HTML ot MARAUDER-AKU.</pre>
+        <iframe class="artifact-frame" id="artifactFrame" sandbox="allow-scripts"></iframe>
+      </div>
     </section>
   </main>
 
@@ -348,6 +425,7 @@
     let mediaStream = null;
     let currentAttachment = null;
     let history = [];
+    let lastCodeBlock = { lang: 'text', code: '' };
 
     const messagesEl = document.getElementById('messages');
     const promptInput = document.getElementById('promptInput');
@@ -355,11 +433,72 @@
     const attachmentBar = document.getElementById('attachmentBar');
     const attachmentLabel = document.getElementById('attachmentLabel');
     const badgeEl = document.getElementById('engineBadge');
+    const artifactTitleEl = document.getElementById('artifactTitle');
+    const artifactCodeEl = document.getElementById('artifactCode');
+    const artifactFrameEl = document.getElementById('artifactFrame');
+    const tabCodeBtn = document.getElementById('tabCodeBtn');
+    const tabPreviewBtn = document.getElementById('tabPreviewBtn');
 
     function setBadge(text, offline = false) {
       badgeEl.textContent = text;
       badgeEl.classList.toggle('offline', Boolean(offline));
     }
+
+    function setActiveMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === currentMode);
+      });
+      saveLocalState();
+    }
+
+    function extractCodeFromText(text) {
+      const match = String(text || '').match(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/);
+      if (!match) return null;
+      return {
+        lang: (match[1] || 'code').toLowerCase(),
+        code: match[2].trim()
+      };
+    }
+
+    function updateArtifactPanel(replyText) {
+      const extracted = extractCodeFromText(replyText);
+      if (!extracted || !extracted.code) return;
+      lastCodeBlock = extracted;
+      artifactTitleEl.textContent = `Posleden blok (${extracted.lang})`;
+      artifactCodeEl.textContent = extracted.code;
+      if (extracted.lang === 'html') {
+        artifactFrameEl.srcdoc = extracted.code;
+      }
+    }
+
+    tabCodeBtn.addEventListener('click', () => {
+      tabCodeBtn.classList.add('active');
+      tabPreviewBtn.classList.remove('active');
+      artifactCodeEl.classList.remove('hidden');
+      artifactFrameEl.classList.remove('active');
+    });
+
+    tabPreviewBtn.addEventListener('click', () => {
+      tabPreviewBtn.classList.add('active');
+      tabCodeBtn.classList.remove('active');
+      artifactCodeEl.classList.add('hidden');
+      artifactFrameEl.classList.add('active');
+      if (lastCodeBlock.lang === 'html' && lastCodeBlock.code) {
+        artifactFrameEl.srcdoc = lastCodeBlock.code;
+      } else {
+        artifactFrameEl.srcdoc = `<pre style="color:#e2e8f0;font-family:monospace;padding:16px;">${
+          (lastCodeBlock.code || 'Nqma HTML kod za jiv pregled.').replace(/</g, '&lt;')
+        }</pre>`;
+      }
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+      if (!lastCodeBlock.code) return;
+      try {
+        await navigator.clipboard.writeText(lastCodeBlock.code);
+      } catch {}
+    });
 
     function saveLocalState() {
       try {
@@ -397,6 +536,10 @@
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
 
+      if (role === 'ai') {
+        updateArtifactPanel(text);
+      }
+
       if (persist) {
         history.push({ role, content: text, meta });
         saveLocalState();
@@ -410,10 +553,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.mode) {
-            currentMode = parsed.mode;
-            document.querySelectorAll('.mode-btn').forEach((b) => {
-              b.classList.toggle('active', b.dataset.mode === currentMode);
-            });
+            setActiveMode(parsed.mode);
           }
           if (typeof parsed.ttsEnabled === 'boolean') {
             ttsEnabled = parsed.ttsEnabled;
@@ -467,10 +607,17 @@
 
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentMode = btn.dataset.mode;
-        saveLocalState();
+        setActiveMode(btn.dataset.mode);
+      });
+    });
+
+    document.querySelectorAll('.tpl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.mode) {
+          setActiveMode(btn.dataset.mode);
+        }
+        promptInput.value = btn.dataset.prompt || '';
+        sendPrompt();
       });
     });
 
@@ -686,6 +833,7 @@
         if (!streamedText) {
           throw new Error('Empty stream');
         }
+        updateArtifactPanel(streamedText);
         history.push({ role: 'assistant', content: streamedText, meta: 'MARAUDER-AKU • ' + engineName });
         saveLocalState();
         speakText(streamedText);
@@ -700,6 +848,7 @@
           const reply = data.reply || data.error || 'Greshka pri otgovora.';
           if (metaEl) metaEl.textContent = 'MARAUDER-AKU • ' + (data.engine || 'AI');
           bodyEl.textContent = reply;
+          updateArtifactPanel(reply);
           history.push({ role: 'assistant', content: reply, meta: metaEl ? metaEl.textContent : 'MARAUDER-AKU' });
           saveLocalState();
           speakText(reply);
