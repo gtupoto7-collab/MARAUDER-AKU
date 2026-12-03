@@ -70,44 +70,89 @@ function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function runMarauderAutonomousCore({ message, mode, history, attachment }) {
   const rawMsg = String(message || '').trim();
   const lower = rawMsg.toLowerCase();
   const turns = Array.isArray(history) ? history.length : 0;
   const mediaNote = attachment && attachment.name
-    ? `\n• Прикачен обект: ${attachment.name} (${attachment.type || 'media'})`
+    ? `\n• Прикачен обект: ${escapeHtml(attachment.name)} (${escapeHtml(attachment.type || 'media')})`
     : '';
 
   if (!rawMsg && attachment && attachment.name) {
+    const isImg = String(attachment.type || '').startsWith('image/');
     return {
-      reply: `MARAUDER-AKU Vision & Media Core прие "${attachment.name}" (${attachment.type || 'файл'}).\n\n1. Провери резолюцията, контраста и ключовите елементи на кадъра/файла.\n2. Ако е снимка от екран или код — опиши точната грешка или целта, за да генерирам директен фикс или скрипт.\n3. Ако е аудио/видео материал — посочи какво да извлека (резюме, ключови точки или структура).`,
+      reply: `MARAUDER-AKU Vision & Media Core прие "${escapeHtml(attachment.name)}" (${escapeHtml(attachment.type || 'файл')}).\n\n` +
+        (isImg
+          ? `1. Визуален преглед: провери яснотата на текста, контраста, бутоните/елементите в кадъра и евентуални грешки или предупреждения.\n`
+          : `1. Медиен/файлов преглед: провери формата, структурата и ключовите данни в "${escapeHtml(attachment.name)}".\n`) +
+        `2. Действие: кажи ми какво точно да извлека, поправя или автоматизирам от този обект.\n` +
+        `3. Верификация: след промяна тествай отново на живо и сравни резултата.`,
       engine: 'MARAUDER Autonomous Core'
     };
   }
 
-  if (lower.includes('html') || lower.includes('сайт') || lower.includes('landing') || mode === 'web') {
+  if (lower.includes('seo') || lower.includes('мета') || lower.includes('sitemap') || lower.includes('индекс')) {
+    const topic = escapeHtml(rawMsg.slice(0, 70) || 'MARAUDER-AKU AI Platform');
     return {
-      reply: `MARAUDER-AKU Web & SEO Core генерира готов базов шаблон за: "${rawMsg}"${mediaNote}\n\n\`\`\`html\n<!DOCTYPE html>\n<html lang="bg">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>MARAUDER-AKU | ${rawMsg.slice(0, 48).replace(/</g, '')}</title>\n  <meta name="description" content="Автономна платформа и уеб решение от RED SOFTWARE TEAM." />\n  <style>\n    body { font-family: system-ui, sans-serif; background: #090d16; color: #f1f5f9; margin: 0; padding: 40px; }\n    .box { max-width: 780px; margin: 0 auto; background: #111827; border: 1px solid #263248; border-radius: 14px; padding: 28px; }\n    h1 { color: #ff4d5e; margin-bottom: 12px; }\n    .btn { display: inline-block; margin-top: 16px; padding: 10px 18px; border-radius: 8px; background: #ff4d5e; color: #fff; text-decoration: none; font-weight: 700; }\n  </style>\n</head>\n<body>\n  <div class="box">\n    <h1>MARAUDER-AKU</h1>\n    <p>${rawMsg.replace(/</g, '&lt;')}</p>\n    <a class="btn" href="#action">Стартирай</a>\n  </div>\n</body>\n</html>\n\`\`\``,
+      reply: `MARAUDER-AKU SEO Core изготви готов SEO пакет за: "${topic}"${mediaNote}\n\n` +
+        `• Title & Meta: уникален <title> до ~60 символа, ясен <meta name="description"> до ~155 символа и <link rel="canonical">.\n` +
+        `• Структурирани данни: JSON-LD (SoftwareApplication / Organization) + валиден /robots.txt и /sitemap.xml.\n` +
+        `• Технически SEO: бърз отговор (< 200ms), мобилна адаптация, ясна H1 -> H2 -> H3 йерархия и подаване в Google Search Console.\n\n` +
+        `\`\`\`html\n<title>${topic} | RED SOFTWARE TEAM</title>\n<meta name="description" content="${topic} — автономни решения, уеб архитектура и мониторинг." />\n<meta name="robots" content="index, follow" />\n<meta property="og:title" content="${topic}" />\n<meta property="og:type" content="website" />\n\`\`\``,
       engine: 'MARAUDER Autonomous Core'
     };
   }
 
-  if (lower.includes('код') || lower.includes('скрипт') || lower.includes('node') || lower.includes('bash') || mode === 'coding') {
+  if (lower.includes('бот') || lower.includes('bot') || lower.includes('telegram') || lower.includes('автоматиз')) {
     return {
-      reply: `MARAUDER-AKU Coding Core изготви стартов модул за: "${rawMsg}"${mediaNote}\n\n\`\`\`javascript\nexport async function runTask(input) {\n  const started = Date.now();\n  const normalized = String(input || '').trim();\n  if (!normalized) {\n    return { ok: false, error: 'Empty input' };\n  }\n  return {\n    ok: true,\n    engine: 'MARAUDER Autonomous Core',\n    input: normalized,\n    durationMs: Date.now() - started\n  };\n}\n\`\`\`\n\n• Следваща стъпка: кажи какъв вход/изход и формат на грешките искаш, за да го разширя.`,
+      reply: `MARAUDER-AKU Automation & Bot Core подготви готов модул за автоматизация/бот за: "${escapeHtml(rawMsg)}"${mediaNote}\n\n` +
+        `\`\`\`javascript\nexport function createCommandRouter() {\n  const commands = new Map();\n  return {\n    on(cmd, handler) {\n      commands.set(cmd, handler);\n    },\n    async dispatch(cmd, ctx) {\n      const fn = commands.get(cmd);\n      if (!fn) return { ok: false, message: 'Непозната команда. Напиши /help.' };\n      return { ok: true, ...(await fn(ctx)) };\n    }\n  };\n}\n\`\`\`\n\n• Следваща стъпка: кажи какви команди, състояния или известия искаш да добавим.`,
       engine: 'MARAUDER Autonomous Core'
     };
   }
 
-  if (mode === 'security' || lower.includes('сигурност') || lower.includes('audit') || lower.includes('защита')) {
+  if (lower.includes('html') || lower.includes('сайт') || lower.includes('landing') || lower.includes('страница') || mode === 'web') {
+    const safeTitle = escapeHtml(rawMsg.slice(0, 52) || 'MARAUDER-AKU Studio');
+    const safeBody = escapeHtml(rawMsg || 'Автономна уеб платформа от RED SOFTWARE TEAM.');
     return {
-      reply: `MARAUDER-AKU Security Core — план за защита на "${rawMsg}":${mediaNote}\n\n1. Вход и валидация: ограничавай размера на тялото (JSON/файлове), валидирай типовете и избягвай нефилтриран HTML/SQL вход.\n2. Сървър и хедъри: задавай сигурни HTTP хедъри, скривай чувствителни версии и дръж тайните само в Environment Variables.\n3. Мониторинг и логове: следи /health, аномалии в заявките и грешките в реално време.`,
+      reply: `MARAUDER-AKU Web Builder генерира готов HTML шаблон за: "${safeTitle}"${mediaNote}\n\n` +
+        `\`\`\`html\n<!DOCTYPE html>\n<html lang="bg">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${safeTitle}</title>\n  <meta name="description" content="${safeBody.slice(0, 140)}" />\n  <style>\n    * { box-sizing: border-box; margin: 0; padding: 0; }\n    body { font-family: system-ui, sans-serif; background: #070b12; color: #eef2ff; padding: 36px; }\n    .card { max-width: 820px; margin: 0 auto; background: #101726; border: 1px solid #24324d; border-radius: 16px; padding: 28px; }\n    .tag { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,59,78,0.18); color: #ff6b7a; margin-bottom: 12px; }\n    h1 { font-size: 28px; margin-bottom: 10px; color: #22d3ee; }\n    p { color: #cbd5e1; line-height: 1.6; margin-bottom: 18px; }\n    button { background: #ff3b4e; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <span class="tag">MARAUDER-AKU</span>\n    <h1>${safeTitle}</h1>\n    <p>${safeBody}</p>\n    <button id="demoBtn">Провери статус</button>\n    <div id="out" style="margin-top:12px;color:#4ade80;"></div>\n  </div>\n  <script>\n    document.getElementById('demoBtn').onclick = () => {\n      document.getElementById('out').textContent = 'Системата е активна • ' + new Date().toLocaleTimeString('bg-BG');\n    };\n  </script>\n</body>\n</html>\n\`\`\``,
+      engine: 'MARAUDER Autonomous Core'
+    };
+  }
+
+  if (lower.includes('код') || lower.includes('скрипт') || lower.includes('node') || lower.includes('bash') || lower.includes('api') || mode === 'coding') {
+    return {
+      reply: `MARAUDER-AKU Coding Engine генерира стартов модул за: "${escapeHtml(rawMsg)}"${mediaNote}\n\n` +
+        `\`\`\`javascript\nexport async function executeModule(payload = {}) {\n  const startedAt = Date.now();\n  try {\n    const normalized = typeof payload === 'string' ? payload.trim() : JSON.stringify(payload);\n    if (!normalized) {\n      return { ok: false, error: 'Empty payload' };\n    }\n    return {\n      ok: true,\n      engine: 'MARAUDER Autonomous Core',\n      processedLength: normalized.length,\n      elapsedMs: Date.now() - startedAt\n    };\n  } catch (err) {\n    return { ok: false, error: err.message || 'Execution error' };\n  }\n}\n\`\`\`\n\n• Верификация: провери входните данни, лимитите и обработката на грешки преди пускане в продукция.`,
+      engine: 'MARAUDER Autonomous Core'
+    };
+  }
+
+  if (mode === 'security' || lower.includes('сигурност') || lower.includes('audit') || lower.includes('защита') || lower.includes('лог')) {
+    return {
+      reply: `MARAUDER-AKU Security Core — план за защита и проверка на "${escapeHtml(rawMsg)}":${mediaNote}\n\n` +
+        `1. Входни данни и лимити: ограничи максималния размер на заявките, проверявай типовете и валидирай параметрите.\n` +
+        `2. Секрети и конфигурация: пази API ключове и токени само в Environment Variables, никога хардкоднати в кода.\n` +
+        `3. Наблюдаемост и възстановяване: следи /health и /api/status, логвай грешките структурирано и тествай поведението при таймаут.`,
       engine: 'MARAUDER Autonomous Core'
     };
   }
 
   return {
-    reply: `MARAUDER-AKU Autonomous Core обработи заявката (${mode || 'general'}, история: ${turns} стъпки): "${rawMsg}"${mediaNote}\n\n• Анализ: задачата е приета от автономното ядро на MARAUDER-AKU без външни локални демони.\n• План: уточняваме целта → изграждаме работещия модул/отговор → проверяваме за грешки и edge cases.\n• Кажи ми какво точно да изградим или автоматизираме по "${rawMsg}".`,
+    reply: `MARAUDER-AKU Autonomous Core обработи заявката (${escapeHtml(mode || 'general')}, контекст: ${turns} стъпки): "${escapeHtml(rawMsg)}"${mediaNote}\n\n` +
+      `1. Цел: изясняваме точния резултат за "${escapeHtml(rawMsg)}".\n` +
+      `2. Изпълнение: генерираме код, конфигурация, уеб шаблон или план за действие директно от автономното ядро.\n` +
+      `3. Верификация: проверяваме синтаксис, гранични случаи и реално поведение.\n\n` +
+      `Кажи ми коя част да детайлизираме следваща: код, уеб страница/SEO, бот/автоматизация или план за сигурност.`,
     engine: 'MARAUDER Autonomous Core'
   };
 }
@@ -174,11 +219,11 @@ async function streamAiReply({ message, mode, history, attachment }, res) {
 
   const result = await generateAiReply({ message, mode, history, attachment });
   writeSse(res, 'meta', { engine: result.engine });
-  const chunks = String(result.reply || '').match(/.{1,16}/gs) || [String(result.reply || '')];
+  const chunks = String(result.reply || '').match(/.{1,18}/gs) || [String(result.reply || '')];
   for (const part of chunks) {
     if (res.writableEnded) return;
     writeSse(res, 'token', { text: part });
-    await new Promise((r) => setTimeout(r, 12));
+    await new Promise((r) => setTimeout(r, 10));
   }
   writeSse(res, 'done', { ok: true });
   res.end();
@@ -215,7 +260,7 @@ const server = http.createServer(async (req, res) => {
     const memory = await readMemorySummary();
     return sendJson(res, 200, {
       service: 'MARAUDER-AKU',
-      version: '4.0.0-autonomous',
+      version: '4.1.0-autonomous',
       autonomousEngine: 'MARAUDER Autonomous Core',
       neuralLinkConfigured: Boolean(DIRECT_LLM_URL),
       uptimeSec: Math.floor((Date.now() - START_TIME) / 1000),
@@ -300,5 +345,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`MARAUDER-AKU Autonomous Engine listening on port ${PORT}`);
+  console.log(`MARAUDER-AKU Autonomous Engine v4.1 listening on port ${PORT}`);
 });
