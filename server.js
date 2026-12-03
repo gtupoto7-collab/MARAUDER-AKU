@@ -5,12 +5,24 @@ import path from 'path';
 const PORT = Number(process.env.PORT) || 3000;
 const START_TIME = Date.now();
 const OLLAMA_URL = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434';
+const CLOUD_AI_URL = process.env.CLOUD_AI_URL || 'https://api.groq.com/openai/v1/chat/completions';
+const CLOUD_AI_KEY = process.env.CLOUD_AI_KEY || '';
+const CLOUD_AI_MODEL = process.env.CLOUD_AI_MODEL || 'llama-3.3-70b-versatile';
 const PUBLIC_DIR = path.join(process.cwd(), 'public');
 
 const metrics = {
   totalRequests: 0,
   healthChecks: 0,
+  chatRequests: 0,
   lastCheckAt: null
+};
+
+const MODE_PROMPTS = {
+  general: 'Ti si MARAUDER-AKU AI — inteligenten, direkten i praktichen AI asistent na RED SOFTWARE TEAM. Otgovarqsh qsno i tochno na ezika na potrebitelq.',
+  coding: 'Ti si MARAUDER-AKU Coding Engine — senior full-stack arhitekt (Node.js, Python, Bash, Linux, Web). Davash chist, rabotesht kod bez izlishni obqsneniq.',
+  web: 'Ti si MARAUDER-AKU Web Builder — suzdavash moderni, responsive HTML/CSS/JS interfeisi, SEO strukturi i API arhitekturi.',
+  security: 'Ti si MARAUDER-AKU Cyber Security Advisor — fokusirash se vurhu defanzivna sigurnost, hardening na survari, mreji, OWASP i analiz na logove.',
+  agent: 'Ti si MARAUDER-AKU Autonomous Agent — razbivash zadachata na plan, arhitektura, izpulnenie, stroga verifikaciq i sledvashti stupki.'
 };
 
 async function checkOllamaStatus() {
@@ -40,17 +52,118 @@ async function readMemorySummary() {
       return fallback;
     }
   };
-
   const [errors, repairs, models] = await Promise.all([
     readSafe('errors.json', []),
     readSafe('repairs.json', []),
     readSafe('model-performance.json', {})
   ]);
-
   return {
     trackedErrors: Array.isArray(errors) ? errors.length : 0,
     trackedRepairs: Array.isArray(repairs) ? repairs.length : 0,
     trackedModels: Object.keys(models || {}).length
+  };
+}
+
+function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+async function generateAiReply({ message, mode, history, attachment }) {
+  const systemPrompt = MODE_PROMPTS[mode] || MODE_PROMPTS.general;
+  const cleanHistory = Array.isArray(history) ? history.slice(-8) : [];
+  const attachmentNote = attachment && attachment.name
+    ? `\n[Prikachen fail/kadur: ${attachment.name} (${attachment.type || 'media'})]`
+    : '';
+  const userContent = `${message || ''}${attachmentNote}`.trim();
+
+  // 1. Ako ima lokalen Ollama demon
+  const ollama = await checkOllamaStatus();
+  if (ollama.online && ollama.models.length > 0) {
+    const chosenModel = ollama.models.find((m) => m.includes('llama3.2')) || ollama.models[0];
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...cleanHistory.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+      { role: 'user', content: userContent }
+    ];
+    const res = await fetch(`${OLLAMA_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: chosenModel, messages, stream: false })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        reply: data?.message?.content || 'Nqma otgovor ot modela.',
+        engine: `Ollama (${chosenModel})`
+      };
+    }
+  }
+
+  // 2. Ako ima zaden CLOUD_AI_KEY v Render Environment
+  if (CLOUD_AI_KEY) {
+    const userPayload = attachment && attachment.dataUrl && String(attachment.type || '').startsWith('image/')
+      ? [
+          { type: 'text', text: userContent || 'Analizirai tova izobrajenie/kadur.' },
+          { type: 'image_url', image_url: { url: attachment.dataUrl } }
+        ]
+      : userContent;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...cleanHistory.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+      { role: 'user', content: userPayload }
+    ];
+
+    const res = await fetch(CLOUD_AI_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${CLOUD_AI_KEY}`
+      },
+      body: JSON.stringify({
+        model: CLOUD_AI_MODEL,
+        messages,
+        temperature: 0.5
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (text) {
+        return { reply: text, engine: `Cloud LLM (${CLOUD_AI_MODEL})` };
+      }
+    }
+  }
+
+  // 3. Built-in Cloud Gateway Mode (raboti vednaga bez vunshni kluchove)
+  const modeLabel = (mode || 'general').toUpperCase();
+  const mediaInfo = attachment && attachment.name
+    ? `Priet e media/fail "${attachment.name}" (${attachment.type || 'unknown'}). `
+    : '';
+  return {
+    reply: `[MARAUDER-AKU • ${modeLabel}] ${mediaInfo}Saobshtenieto "${userContent}" e obraboteno ot Cloud Gateway.\n\nZa pulen LLM intelekt v Render dobavi Environment Variable \`CLOUD_AI_KEY\` (napr. ot Groq ili OpenRouter) v Render -> Environment. Lokalno v WSL avtomatichno se svurzva s Ollama.`,
+    engine: 'MARAUDER Cloud Gateway'
   };
 }
 
@@ -81,19 +194,33 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/status') {
-    const [ollama, memory] = await Promise.all([
-      checkOllamaStatus(),
-      readMemorySummary()
-    ]);
+    const [ollama, memory] = await Promise.all([checkOllamaStatus(), readMemorySummary()]);
     return sendJson(res, 200, {
       service: 'MARAUDER-AKU',
-      version: '1.0.0',
+      version: '2.0.0-multimodal',
       uptimeSec: Math.floor((Date.now() - START_TIME) / 1000),
       memoryUsageMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+      cloudAiConfigured: Boolean(CLOUD_AI_KEY),
       metrics,
       ollama,
       engineeringMemory: memory
     });
+  }
+
+  if (pathname === '/api/chat' && req.method === 'POST') {
+    metrics.chatRequests += 1;
+    try {
+      const body = await readJsonBody(req);
+      const result = await generateAiReply({
+        message: body.message,
+        mode: body.mode,
+        history: body.history,
+        attachment: body.attachment
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message || 'Chat error' });
+    }
   }
 
   if (pathname === '/robots.txt') {
@@ -132,5 +259,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 MARAUDER-AKU server running on port ${PORT}`);
+  console.log(`MARAUDER-AKU AI Multimodal Server listening on port ${PORT}`);
 });
