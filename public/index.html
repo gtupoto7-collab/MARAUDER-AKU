@@ -2,8 +2,11 @@
 <html lang="bg">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#080b11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
   <title>AI REALM | MARAUDER-AKU Studio</title>
   <meta name="description" content="MARAUDER-AKU AI — multimodalen AI chat s glas, video, spodelqne na ekran, kod generator i avtonomna arhitektura ot RED SOFTWARE TEAM." />
@@ -23,11 +26,15 @@
       --muted: #8b98b0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: radial-gradient(circle at top right, #1b1022 0%, var(--bg) 55%);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
@@ -36,16 +43,16 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 20px;
+      gap: 10px;
+      padding: 12px 16px;
       background: rgba(16, 22, 34, 0.94);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(8px);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .crest-wrap {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       border-radius: 12px;
       background: radial-gradient(circle at 30% 25%, rgba(255, 77, 94, 0.25), rgba(10, 14, 24, 0.95));
       border: 1px solid rgba(255, 77, 94, 0.55);
@@ -56,12 +63,12 @@
       flex-shrink: 0;
     }
     .crest-svg {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       display: block;
     }
     .brand h1 {
-      font-size: 19px;
+      font-size: 18px;
       letter-spacing: 0.7px;
       background: linear-gradient(90deg, #ff5f6d, #ffc371, #22d3ee);
       -webkit-background-clip: text;
@@ -72,13 +79,13 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .status-pill {
       font-size: 12px;
       font-weight: 700;
-      padding: 5px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: #0d131f;
       border: 1px solid #1f5c3a;
@@ -96,31 +103,30 @@
       max-width: 1360px;
       width: 100%;
       margin: 0 auto;
-      padding: 16px;
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
+      padding: 14px;
     }
     .sidebar, .chat-box, .artifact-box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      min-width: 0;
     }
     .section-title {
       font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.9px;
       color: #38bdf8;
     }
-    .modes { display: grid; gap: 8px; }
+    .modes { display: grid; gap: 7px; }
     .mode-btn {
       text-align: left;
       padding: 10px 12px;
+      min-height: 42px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -129,6 +135,7 @@
       cursor: pointer;
       font-size: 14px;
       transition: 0.15s;
+      touch-action: manipulation;
     }
     .mode-btn[data-mode="general"] { color: #67e8f9; }
     .mode-btn[data-mode="coding"] { color: #4ade80; }
@@ -156,7 +163,8 @@
     }
     .tpl-btn {
       text-align: left;
-      padding: 8px 9px;
+      padding: 9px 10px;
+      min-height: 40px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -164,6 +172,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .tpl-btn:hover {
       border-color: var(--cyan);
@@ -181,7 +190,8 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .tool-btn {
       flex: 1;
-      min-width: 85px;
+      min-width: 82px;
+      min-height: 38px;
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -190,6 +200,7 @@
       font-weight: 600;
       cursor: pointer;
       font-size: 12px;
+      touch-action: manipulation;
     }
     .tool-btn:hover { border-color: var(--cyan); color: #ffffff; }
     .tool-btn.active { border-color: var(--cyan); color: #ffffff; background: rgba(34, 211, 238, 0.16); }
@@ -200,19 +211,20 @@
     }
     .messages {
       flex: 1;
-      min-height: 420px;
-      max-height: 64vh;
+      min-height: 320px;
+      max-height: 58dvh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       padding-right: 4px;
+      -webkit-overflow-scrolling: touch;
     }
     .msg {
-      max-width: 82%;
-      padding: 12px 14px;
+      max-width: 88%;
+      padding: 11px 13px;
       border-radius: 12px;
-      line-height: 1.55;
+      line-height: 1.5;
       font-size: 14px;
       white-space: pre-wrap;
       word-break: break-word;
@@ -237,7 +249,8 @@
     }
     .msg.user .msg-meta { color: #fb7185; }
     .msg img {
-      max-width: 240px;
+      max-width: 100%;
+      width: 240px;
       border-radius: 8px;
       margin-top: 8px;
       display: block;
@@ -257,13 +270,14 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       color: #bae6fd;
-      max-height: 240px;
+      max-height: 220px;
       overflow: auto;
       white-space: pre;
+      -webkit-overflow-scrolling: touch;
     }
     .artifact-frame {
       width: 100%;
-      min-height: 240px;
+      min-height: 220px;
       background: #090d16;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -279,9 +293,10 @@
       display: none;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       background: #0d1422;
       border: 1px solid var(--cyan);
-      padding: 6px 10px;
+      padding: 8px 10px;
       border-radius: 8px;
       font-size: 12px;
       color: var(--cyan);
@@ -295,32 +310,63 @@
     textarea {
       flex: 1;
       resize: none;
-      min-height: 48px;
-      max-height: 140px;
-      padding: 12px;
+      min-height: 46px;
+      max-height: 130px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0b0f18;
       color: #67e8f9;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 16px;
+      min-width: 0;
     }
     textarea::placeholder { color: #64748b; }
     textarea:focus { outline: none; border-color: var(--cyan); color: #ffffff; }
     .send-btn {
-      padding: 12px 18px;
+      padding: 11px 16px;
+      min-height: 46px;
       border-radius: 10px;
       border: none;
       background: linear-gradient(135deg, var(--red), #d92638);
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
     }
     footer {
       text-align: center;
       font-size: 12px;
       color: #94a3b8;
-      padding: 10px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 10px;
+      }
+      .modes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .modes .mode-btn:last-child {
+        grid-column: 1 / -1;
+      }
+      .messages {
+        min-height: 260px;
+        max-height: 50dvh;
+      }
+      .msg {
+        max-width: 94%;
+      }
+      .composer {
+        flex-wrap: wrap;
+      }
+      textarea {
+        width: 100%;
+        flex: 1 1 100%;
+      }
     }
   </style>
 </head>
@@ -396,7 +442,7 @@
 
       <div class="composer">
         <input type="file" id="fileInput" accept="image/*,audio/*,video/*,.txt,.js,.json,.html,.css,.md" hidden />
-        <button class="tool-btn" style="flex:0;height:48px;" id="attachBtn">+ Fail</button>
+        <button class="tool-btn" style="flex:0;height:46px;" id="attachBtn">+ Fail</button>
         <textarea id="promptInput" placeholder="Napishi komanda, kod, vupros ili diktuvai s glas..."></textarea>
         <button class="send-btn" id="sendBtn">Izprati</button>
       </div>
@@ -579,7 +625,7 @@
 
       addMessage(
         'ai',
-        'Dobre doshul v AI REALM / MARAUDER-AKU Studio. Izberi rejim otlqvo, pishi direktno, govori s mikrofona ili pusni kamera/ekran i snimai kadur za analiz.',
+        'Dobre doshul v AI REALM / MARAUDER-AKU Studio. Izberi rejim, pishi direktno, govori s mikrofona ili pusni kamera/ekran i snimai kadur za analiz.',
         'MARAUDER-AKU • SYSTEM',
         null,
         false
@@ -683,7 +729,7 @@
     document.getElementById('camBtn').addEventListener('click', async () => {
       if (mediaStream) { stopMedia(); return; }
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
         videoEl.srcObject = mediaStream;
         videoEl.classList.add('active');
       } catch {
@@ -694,11 +740,15 @@
     document.getElementById('screenBtn').addEventListener('click', async () => {
       if (mediaStream) { stopMedia(); return; }
       try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          alert('Spodelqneto na ekran ne se poddurja na tova ustroystvo/brauzur.');
+          return;
+        }
         mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         videoEl.srcObject = mediaStream;
         videoEl.classList.add('active');
       } catch {
-        alert('Spodelqneto na ekran beshe otkazano.');
+        alert('Spodelqneto na ekran beshe otkazano ili ne se poddurja.');
       }
     });
 
@@ -876,8 +926,7 @@
 
     initWelcomeOrSavedState();
     refreshServerStatus();
-  </script>
-  <script>
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
