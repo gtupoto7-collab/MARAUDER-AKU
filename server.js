@@ -18,11 +18,11 @@ const metrics = {
 };
 
 const MODE_PROMPTS = {
-  general: 'Ти си MARAUDER-AKU AI — бърз, директен и практичен AI асистент на RED SOFTWARE TEAM. Отговаряш ясно, структурирано и на езика на потребителя.',
-  coding: 'Ти си MARAUDER-AKU Coding Engine — senior full-stack архитект (Node.js, Python, Bash, Linux, Web). Даваш чист, работещ код в markdown блокове без излишни приказки.',
-  web: 'Ти си MARAUDER-AKU Web & SEO Builder — когато потребителят иска сайт, интерфейс или страница, връщай пълен, завършен единичен ```html блок с вграден модерен CSS и интерактивен JavaScript, готов за Live Preview.',
-  security: 'Ти си MARAUDER-AKU Cyber Security Advisor — фокусираш се върху дефанзивна сигурност, hardening на сървъри, мрежи, OWASP и анализ на логове.',
-  agent: 'Ти си MARAUDER-AKU Autonomous Agent — разбиваш задачата на: 1) Цел и архитектура, 2) Изпълнение / код, 3) Строга верификация (edge cases), 4) Следващи стъпки.'
+  general: 'Ti si MARAUDER-AKU AI — burz, direkten i praktichen AI asistent na RED SOFTWARE TEAM. Otgovarqsh qsno, tochno i na ezika na potrebitelq.',
+  coding: 'Ti si MARAUDER-AKU Coding Engine — senior full-stack arhitekt (Node.js, Python, Bash, Linux, Web). Davash chist, rabotesht kod bez izlishni prikazki.',
+  web: 'Ti si MARAUDER-AKU Web & SEO Builder — suzdavash moderni HTML/CSS/JS interfeisi, SEO strukturi i API arhitekturi.',
+  security: 'Ti si MARAUDER-AKU Cyber Security Advisor — fokusirash se vurhu defanzivna sigurnost, hardening na survari, mreji, OWASP i analiz na logove.',
+  agent: 'Ti si MARAUDER-AKU Autonomous Agent — razbivash zadachata na plan, arhitektura, izpulnenie, verifikaciq i sledvashti stupki.'
 };
 
 async function checkOllamaStatus() {
@@ -89,31 +89,17 @@ function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
   });
 }
 
-function writeSse(res, event, data) {
-  if (res.writableEnded) return;
-  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-}
-
-async function streamAiReply({ message, mode, history, attachment }, res) {
+async function generateAiReply({ message, mode, history, attachment }) {
   const systemPrompt = MODE_PROMPTS[mode] || MODE_PROMPTS.general;
   const cleanHistory = Array.isArray(history) ? history.slice(-10) : [];
   const attachmentNote = attachment && attachment.name
-    ? `\n[Прикачен файл/кадър: ${attachment.name} (${attachment.type || 'media'})]`
+    ? `\n[Prikachen fail/kadur: ${attachment.name} (${attachment.type || 'media'})]`
     : '';
   const userContent = `${message || ''}${attachmentNote}`.trim();
 
-  res.writeHead(200, {
-    'Content-Type': 'text/event-stream; charset=utf-8',
-    'Cache-Control': 'no-cache, no-transform',
-    Connection: 'keep-alive'
-  });
-
-  // 1. Локален Ollama със streaming
   const ollama = await checkOllamaStatus();
   if (ollama.online && ollama.models.length > 0) {
     const chosenModel = ollama.models.find((m) => m.includes('llama3.2')) || ollama.models[0];
-    writeSse(res, 'meta', { engine: `Ollama (${chosenModel})` });
-
     const messages = [
       { role: 'system', content: systemPrompt },
       ...cleanHistory.map((m) => ({
@@ -122,46 +108,26 @@ async function streamAiReply({ message, mode, history, attachment }, res) {
       })),
       { role: 'user', content: userContent }
     ];
-
     try {
-      const upstream = await fetch(`${OLLAMA_URL}/api/chat`, {
+      const res = await fetch(`${OLLAMA_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: chosenModel, messages, stream: true })
+        body: JSON.stringify({ model: chosenModel, messages, stream: false })
       });
-
-      if (upstream.ok && upstream.body) {
-        const reader = upstream.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-          for (const line of lines) {
-            if (!line.trim()) continue;
-            try {
-              const parsed = JSON.parse(line);
-              const token = parsed?.message?.content;
-              if (token) writeSse(res, 'token', { text: token });
-            } catch {}
-          }
-        }
-        writeSse(res, 'done', { ok: true });
-        res.end();
-        return;
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          reply: data?.message?.content || 'Nqma otgovor ot modela.',
+          engine: `Ollama (${chosenModel})`
+        };
       }
     } catch {}
   }
 
-  // 2. Cloud LLM API със streaming (Groq / OpenRouter / OpenAI-compatible)
   if (CLOUD_AI_KEY) {
-    writeSse(res, 'meta', { engine: `Cloud LLM (${CLOUD_AI_MODEL})` });
     const userPayload = attachment && attachment.dataUrl && String(attachment.type || '').startsWith('image/')
       ? [
-          { type: 'text', text: userContent || 'Анализирай този кадър / изображение подробно.' },
+          { type: 'text', text: userContent || 'Analizirai tozi izobrajenie/kadur.' },
           { type: 'image_url', image_url: { url: attachment.dataUrl } }
         ]
       : userContent;
@@ -176,7 +142,7 @@ async function streamAiReply({ message, mode, history, attachment }, res) {
     ];
 
     try {
-      const upstream = await fetch(CLOUD_AI_URL, {
+      const res = await fetch(CLOUD_AI_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -185,53 +151,46 @@ async function streamAiReply({ message, mode, history, attachment }, res) {
         body: JSON.stringify({
           model: CLOUD_AI_MODEL,
           messages,
-          temperature: 0.5,
-          stream: true
+          temperature: 0.5
         })
       });
-
-      if (upstream.ok && upstream.body) {
-        const reader = upstream.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith('data:')) continue;
-            const payload = trimmed.slice(5).trim();
-            if (payload === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(payload);
-              const token = parsed?.choices?.[0]?.delta?.content;
-              if (token) writeSse(res, 'token', { text: token });
-            } catch {}
-          }
-        }
-        writeSse(res, 'done', { ok: true });
-        res.end();
-        return;
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content;
+        if (text) return { reply: text, engine: `Cloud LLM (${CLOUD_AI_MODEL})` };
       }
     } catch {}
   }
 
-  // 3. Вграден симулиран стрийминг в Cloud Gateway Mode (винаги активен без ключове)
-  writeSse(res, 'meta', { engine: 'MARAUDER Cloud Gateway' });
   const modeLabel = (mode || 'general').toUpperCase();
   const mediaInfo = attachment && attachment.name
-    ? `Приет е медиен вход: ${attachment.name} (${attachment.type || 'media'}). `
+    ? `Priet e medien fail "${attachment.name}" (${attachment.type || 'media'}). `
     : '';
-  const demoReply = `[MARAUDER-AKU • ${modeLabel}]\n${mediaInfo}Заявката "${userContent}" е приета от MARAUDER Cloud Gateway.\n\n• За жив облачен интелект в Render добави Environment Variable CLOUD_AI_KEY (от Groq или OpenRouter) в Render -> Environment.\n• Локално в WSL системата автоматично се свързва с твоя Ollama сървър и стриймва токен по токен.`;
+  return {
+    reply: `[MARAUDER-AKU • ${modeLabel}] ${mediaInfo}Saobshtenieto "${userContent}" e obraboteno ot Cloud Gateway.\n\nZa pulen LLM intelekt v Render dobavi Environment Variable CLOUD_AI_KEY (napr. ot Groq ili OpenRouter) v Render -> Environment. Lokalno v WSL avtomatichno se svurzva s Ollama.`,
+    engine: 'MARAUDER Cloud Gateway'
+  };
+}
 
-  const chunks = demoReply.match(/.{1,12}/gs) || [demoReply];
+function writeSse(res, event, data) {
+  if (res.writableEnded) return;
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+async function streamAiReply({ message, mode, history, attachment }, res) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive'
+  });
+
+  const result = await generateAiReply({ message, mode, history, attachment });
+  writeSse(res, 'meta', { engine: result.engine });
+  const chunks = String(result.reply || '').match(/.{1,14}/gs) || [String(result.reply || '')];
   for (const part of chunks) {
     if (res.writableEnded) return;
     writeSse(res, 'token', { text: part });
-    await new Promise((r) => setTimeout(r, 18));
+    await new Promise((r) => setTimeout(r, 14));
   }
   writeSse(res, 'done', { ok: true });
   res.end();
@@ -267,7 +226,7 @@ const server = http.createServer(async (req, res) => {
     const [ollama, memory] = await Promise.all([checkOllamaStatus(), readMemorySummary()]);
     return sendJson(res, 200, {
       service: 'MARAUDER-AKU',
-      version: '3.0.0-studio',
+      version: '3.1.0-studio',
       uptimeSec: Math.floor((Date.now() - START_TIME) / 1000),
       memoryUsageMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
       cloudAiConfigured: Boolean(CLOUD_AI_KEY),
@@ -275,6 +234,22 @@ const server = http.createServer(async (req, res) => {
       ollama,
       engineeringMemory: memory
     });
+  }
+
+  if (pathname === '/api/chat' && req.method === 'POST') {
+    metrics.chatRequests += 1;
+    try {
+      const body = await readJsonBody(req);
+      const result = await generateAiReply({
+        message: body.message,
+        mode: body.mode,
+        history: body.history,
+        attachment: body.attachment
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message || 'Chat error' });
+    }
   }
 
   if (pathname === '/api/chat/stream' && req.method === 'POST') {
@@ -309,7 +284,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/sitemap.xml') {
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
     res.end(`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="[http://www.sitemaps.org/schemas/sitemap/0.9](http://www.sitemaps.org/schemas/sitemap/0.9)">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${baseUrl}/</loc>
     <changefreq>daily</changefreq>
@@ -336,5 +311,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`MARAUDER-AKU AI Studio v3 listening on port ${PORT}`);
+  console.log(`MARAUDER-AKU server listening on port ${PORT}`);
 });
