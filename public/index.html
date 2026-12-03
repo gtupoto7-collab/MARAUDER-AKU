@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MARAUDER-AKU AI | Multimodal Chat, Audio &amp; Video Studio</title>
-  <meta name="description" content="MARAUDER-AKU AI — мултимодален AI чат с глас, видео, споделяне на екран, код генератор и автономна архитектура от RED SOFTWARE TEAM." />
+  <title>MARAUDER-AKU AI Studio | Streaming Chat, Audio, Video &amp; Live Builder</title>
+  <meta name="description" content="MARAUDER-AKU AI Studio — мултимодален AI асистент със стрийминг, глас, камера, споделяне на екран, история на чатове и Live Web Preview." />
   <meta name="robots" content="index, follow" />
   <style>
     :root {
-      --bg: #080b11;
-      --panel: #101622;
-      --panel-2: #151d2c;
-      --border: #243047;
-      --red: #ff3b4e;
+      --bg: #070a10;
+      --panel: #0e1420;
+      --panel-2: #141c2c;
+      --border: #233048;
+      --red: #ff3548;
       --cyan: #22d3ee;
       --green: #22c55e;
-      --text: #e6edf3;
-      --muted: #8b98b0;
+      --text: #eaf0f8;
+      --muted: #8a99b5;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #1b1022 0%, var(--bg) 55%);
+      background: radial-gradient(circle at 85% 10%, #231129 0%, var(--bg) 52%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -32,111 +32,124 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 14px 20px;
-      background: rgba(16, 22, 34, 0.92);
+      gap: 10px;
+      padding: 12px 18px;
+      background: rgba(14, 20, 32, 0.94);
       border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .dot {
-      width: 12px; height: 12px; border-radius: 50%;
+    .pulse {
+      width: 11px; height: 11px; border-radius: 50%;
       background: var(--red);
       box-shadow: 0 0 14px var(--red);
     }
-    .brand h1 { font-size: 18px; letter-spacing: 0.5px; }
-    .status-pill {
+    .brand h1 { font-size: 17px; letter-spacing: 0.6px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
       font-size: 12px;
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: #0d131f;
+      background: #0a101b;
       border: 1px solid var(--border);
       color: var(--cyan);
     }
-    .layout {
+    .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 16px;
-      max-width: 1360px;
+      grid-template-columns: 290px 1fr;
+      gap: 14px;
+      max-width: 1520px;
       width: 100%;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px;
     }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
+    .workspace.with-preview {
+      grid-template-columns: 270px 1fr 440px;
     }
-    .sidebar, .chat-box {
+    @media (max-width: 1120px) {
+      .workspace, .workspace.with-preview { grid-template-columns: 1fr; }
+    }
+    .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
-    .section-title {
-      font-size: 12px;
+    .label {
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 1px;
       color: var(--muted);
     }
-    .modes { display: grid; gap: 8px; }
-    .mode-btn {
+    .modes { display: grid; gap: 6px; }
+    .mode-btn, .session-item {
       text-align: left;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
       transition: 0.15s;
     }
-    .mode-btn.active {
+    .mode-btn.active, .session-item.active {
       border-color: var(--red);
-      background: linear-gradient(90deg, rgba(255,59,78,0.22), rgba(34,211,238,0.08));
+      background: linear-gradient(90deg, rgba(255,53,72,0.22), rgba(34,211,238,0.08));
     }
-    .media-box {
-      background: #0b0f18;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+    .sessions {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+    .session-row { display: flex; gap: 5px; }
+    .session-item { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-btn {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .mini-btn:hover { border-color: var(--cyan); }
+    .mini-btn.danger:hover { border-color: var(--red); color: #ff8b96; }
+    .mini-btn.recording {
+      border-color: var(--red);
+      background: rgba(255,53,72,0.25);
     }
     video {
       width: 100%;
       border-radius: 8px;
       background: #05070c;
-      max-height: 180px;
+      max-height: 155px;
       object-fit: cover;
       display: none;
     }
     video.active { display: block; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tool-btn {
-      flex: 1;
-      min-width: 85px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      cursor: pointer;
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
       font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d1422;
+      color: #c7d4ea;
+      cursor: pointer;
     }
-    .tool-btn:hover { border-color: var(--cyan); }
-    .tool-btn.recording {
-      border-color: var(--red);
-      background: rgba(255, 59, 78, 0.25);
-      color: #fff;
-    }
+    .chip:hover { border-color: var(--cyan); color: #fff; }
     .messages {
       flex: 1;
-      min-height: 420px;
-      max-height: 64vh;
+      min-height: 430px;
+      max-height: 62vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -144,28 +157,32 @@
       padding-right: 4px;
     }
     .msg {
-      max-width: 82%;
+      max-width: 86%;
       padding: 12px 14px;
       border-radius: 12px;
       line-height: 1.55;
       font-size: 14px;
-      white-space: pre-wrap;
       word-break: break-word;
     }
     .msg.user {
       align-self: flex-end;
-      background: linear-gradient(135deg, #2b1524, #1c2438);
-      border: 1px solid #4c233a;
+      background: linear-gradient(135deg, #2d1424, #1b2438);
+      border: 1px solid #4e233d;
+      white-space: pre-wrap;
     }
     .msg.ai {
       align-self: flex-start;
       background: var(--panel-2);
       border: 1px solid var(--border);
     }
-    .msg-meta {
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       font-size: 11px;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
     .msg img {
       max-width: 240px;
@@ -173,66 +190,103 @@
       margin-top: 8px;
       display: block;
     }
-    .attachment-bar {
+    pre {
+      background: #080c14;
+      border: 1px solid #202c42;
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+      margin: 8px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .code-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+    }
+    .attach-bar {
       display: none;
       align-items: center;
       justify-content: space-between;
-      background: #0d1422;
+      background: #0b1322;
       border: 1px solid var(--cyan);
       padding: 6px 10px;
       border-radius: 8px;
       font-size: 12px;
       color: var(--cyan);
     }
-    .attachment-bar.show { display: flex; }
-    .composer {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
+    .attach-bar.show { display: flex; }
+    .composer { display: flex; gap: 8px; align-items: flex-end; }
     textarea {
       flex: 1;
       resize: none;
       min-height: 48px;
       max-height: 140px;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0b0f18;
+      background: #090e18;
       color: var(--text);
       font-family: inherit;
       font-size: 14px;
     }
     textarea:focus { outline: none; border-color: var(--cyan); }
     .send-btn {
-      padding: 12px 18px;
+      padding: 12px 16px;
       border-radius: 10px;
       border: none;
-      background: linear-gradient(135deg, var(--red), #d92638);
+      background: linear-gradient(135deg, var(--red), #d42032);
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+    }
+    .stop-btn {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--red);
+      background: rgba(255,53,72,0.18);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stop-btn.show { display: inline-block; }
+    .preview-panel { display: none; }
+    .workspace.with-preview .preview-panel { display: flex; }
+    iframe {
+      width: 100%;
+      flex: 1;
+      min-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
     }
     footer {
       text-align: center;
       font-size: 12px;
       color: var(--muted);
-      padding: 10px;
+      padding: 8px;
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span class="dot"></span>
+      <span class="pulse"></span>
       <h1>MARAUDER-AKU AI STUDIO</h1>
     </div>
-    <div class="status-pill" id="engineBadge">Свързване с ядрото...</div>
+    <div class="header-actions">
+      <button class="mini-btn" id="newChatBtn">+ Нов чат</button>
+      <button class="mini-btn" id="togglePreviewBtn">Live Preview</button>
+      <div class="pill" id="engineBadge">Свързване...</div>
+    </div>
   </header>
 
-  <main class="layout">
-    <aside class="sidebar">
-      <div class="section-title">AI Режими</div>
+  <main class="workspace" id="workspace">
+    <aside class="card">
+      <div class="label">AI Режими</div>
       <div class="modes" id="modeList">
         <button class="mode-btn active" data-mode="general">General AI Chat</button>
         <button class="mode-btn" data-mode="coding">Coding &amp; Full-Stack</button>
@@ -241,44 +295,55 @@
         <button class="mode-btn" data-mode="agent">Autonomous Agent</button>
       </div>
 
-      <div class="section-title">Video &amp; Screen Studio</div>
-      <div class="media-box">
-        <video id="videoPreview" autoplay playsinline muted></video>
-        <div class="btn-row">
-          <button class="tool-btn" id="camBtn">Камера</button>
-          <button class="tool-btn" id="screenBtn">Екран</button>
-          <button class="tool-btn" id="snapBtn">Снимай кадър</button>
-        </div>
+      <div class="label">Video &amp; Screen Vision</div>
+      <video id="videoPreview" autoplay playsinline muted></video>
+      <div class="btn-grid">
+        <button class="mini-btn" id="camBtn">Камера</button>
+        <button class="mini-btn" id="screenBtn">Екран</button>
+        <button class="mini-btn" id="snapBtn">Снимай кадър</button>
+        <button class="mini-btn" id="analyzeFrameBtn">Анализирай кадър</button>
       </div>
 
-      <div class="section-title">Audio &amp; Глас</div>
-      <div class="media-box">
-        <div class="btn-row">
-          <button class="tool-btn" id="micBtn">Глас вход</button>
-          <button class="tool-btn" id="ttsBtn">Глас отговор: ВКЛ</button>
-        </div>
+      <div class="label">Audio &amp; Глас</div>
+      <div class="btn-grid">
+        <button class="mini-btn" id="micBtn">Глас вход</button>
+        <button class="mini-btn" id="ttsBtn">Глас: ВКЛ</button>
       </div>
+
+      <div class="label">История на чатовете</div>
+      <div class="sessions" id="sessionList"></div>
     </aside>
 
-    <section class="chat-box">
-      <div class="messages" id="messages">
-        <div class="msg ai">
-          <div class="msg-meta">MARAUDER-AKU • SYSTEM</div>
-          Добре дошъл в MARAUDER-AKU AI Studio. Избери режим отляво, пиши директно, говори с микрофона или пусни камера/екран и снимай кадър за анализ.
-        </div>
+    <section class="card">
+      <div class="chips" id="quickChips">
+        <button class="chip" data-mode="web" data-prompt="Направи модерен тъмен landing page за RED SOFTWARE TEAM с услуги, портфолио и контактна форма в един HTML файл.">Landing Page (Live)</button>
+        <button class="chip" data-mode="coding" data-prompt="Напиши Node.js healthcheck и мониторинг скрипт с Telegram известие при падане.">Мониторинг скрипт</button>
+        <button class="chip" data-mode="security" data-prompt="Дай чеклист за защита на Node.js API и Nginx/Linux сървър.">Security одит</button>
+        <button class="chip" data-mode="agent" data-prompt="Състави архитектурен план за автономна мулти-агентна AI система.">Агентен план</button>
       </div>
 
-      <div class="attachment-bar" id="attachmentBar">
-        <span id="attachmentLabel">Прикачен файл</span>
-        <button class="tool-btn" style="flex:0;padding:3px 8px;" id="clearAttachBtn">X</button>
+      <div class="messages" id="messages"></div>
+
+      <div class="attach-bar" id="attachBar">
+        <span id="attachLabel">Прикачен файл</span>
+        <button class="mini-btn" id="clearAttachBtn">X</button>
       </div>
 
       <div class="composer">
         <input type="file" id="fileInput" accept="image/*,audio/*,video/*,.txt,.js,.json,.html,.css,.md" hidden />
-        <button class="tool-btn" style="flex:0;height:48px;" id="attachBtn">+ Файл</button>
-        <textarea id="promptInput" placeholder="Напиши команда, код, въпрос или диктувай с глас..."></textarea>
+        <button class="mini-btn" style="height:48px;" id="attachBtn">+ Файл</button>
+        <textarea id="promptInput" placeholder="Пиши команда, код или говори с микрофона..."></textarea>
+        <button class="stop-btn" id="stopBtn">Спри</button>
         <button class="send-btn" id="sendBtn">Изпрати</button>
       </div>
+    </section>
+
+    <section class="card preview-panel" id="previewPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="label">Live HTML / CSS / JS Preview</div>
+        <button class="mini-btn" id="closePreviewBtn">Затвори</button>
+      </div>
+      <iframe id="previewFrame" sandbox="allow-scripts"></iframe>
     </section>
   </main>
 
@@ -287,17 +352,23 @@
   </footer>
 
   <script>
+    const STORAGE_KEY = 'marauder_aku_sessions_v1';
+    let sessions = [];
+    let activeSessionId = null;
     let currentMode = 'general';
     let ttsEnabled = true;
     let mediaStream = null;
     let currentAttachment = null;
-    const history = [];
+    let activeAbortController = null;
 
+    const workspaceEl = document.getElementById('workspace');
     const messagesEl = document.getElementById('messages');
     const promptInput = document.getElementById('promptInput');
     const videoEl = document.getElementById('videoPreview');
-    const attachmentBar = document.getElementById('attachmentBar');
-    const attachmentLabel = document.getElementById('attachmentLabel');
+    const attachBar = document.getElementById('attachBar');
+    const attachLabel = document.getElementById('attachLabel');
+    const stopBtn = document.getElementById('stopBtn');
+    const previewFrame = document.getElementById('previewFrame');
 
     fetch('/api/status')
       .then((r) => r.json())
@@ -315,58 +386,223 @@
         document.getElementById('engineBadge').textContent = 'OFFLINE';
       });
 
-    document.querySelectorAll('.mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentMode = btn.dataset.mode;
+    function loadSessions() {
+      try {
+        sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        sessions = [];
+      }
+      if (!Array.isArray(sessions) || sessions.length === 0) {
+        createSession('Нов разговор');
+      } else {
+        activeSessionId = sessions[0].id;
+        renderSessions();
+        renderMessages();
+      }
+    }
+
+    function saveSessions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 20)));
+      } catch {}
+    }
+
+    function getActiveSession() {
+      return sessions.find((s) => s.id === activeSessionId) || sessions[0];
+    }
+
+    function createSession(title) {
+      const s = {
+        id: 'chat_' + Date.now(),
+        title: title || 'Нов разговор',
+        messages: [
+          {
+            role: 'ai',
+            meta: 'MARAUDER-AKU • STUDIO v3',
+            content: 'Готов съм. Избери режим, пиши директно, говори с глас или пусни камера/екран за анализ.'
+          }
+        ]
+      };
+      sessions.unshift(s);
+      activeSessionId = s.id;
+      saveSessions();
+      renderSessions();
+      renderMessages();
+    }
+
+    function deleteSession(id) {
+      sessions = sessions.filter((s) => s.id !== id);
+      if (sessions.length === 0) {
+        createSession('Нов разговор');
+        return;
+      }
+      if (activeSessionId === id) activeSessionId = sessions[0].id;
+      saveSessions();
+      renderSessions();
+      renderMessages();
+    }
+
+    function renderSessions() {
+      const list = document.getElementById('sessionList');
+      list.innerHTML = '';
+      sessions.forEach((s) => {
+        const row = document.createElement('div');
+        row.className = 'session-row';
+
+        const btn = document.createElement('button');
+        btn.className = 'session-item' + (s.id === activeSessionId ? ' active' : '');
+        btn.textContent = s.title;
+        btn.onclick = () => {
+          activeSessionId = s.id;
+          renderSessions();
+          renderMessages();
+        };
+
+        const del = document.createElement('button');
+        del.className = 'mini-btn danger';
+        del.textContent = 'X';
+        del.onclick = () => deleteSession(s.id);
+
+        row.appendChild(btn);
+        row.appendChild(del);
+        list.appendChild(row);
       });
-    });
+    }
 
-    function addMessage(role, text, meta, imageUrl) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + role;
-      const metaEl = document.createElement('div');
-      metaEl.className = 'msg-meta';
-      metaEl.textContent = meta;
-      div.appendChild(metaEl);
+    function openLivePreview(htmlCode) {
+      workspaceEl.classList.add('with-preview');
+      previewFrame.srcdoc = htmlCode;
+    }
 
-      const bodyEl = document.createElement('div');
-      bodyEl.textContent = text;
-      div.appendChild(bodyEl);
+    function renderFormattedContent(container, text) {
+      container.innerHTML = '';
+      const regex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+      let lastIdx = 0;
+      let match;
 
-      if (imageUrl) {
-        const img = document.createElement('img');
-        img.src = imageUrl;
-        div.appendChild(img);
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          const p = document.createElement('div');
+          p.style.whiteSpace = 'pre-wrap';
+          p.textContent = text.slice(lastIdx, match.index);
+          container.appendChild(p);
+        }
+        const lang = (match[1] || 'code').toLowerCase();
+        const code = match[2];
+
+        const pre = document.createElement('pre');
+        pre.textContent = code;
+        container.appendChild(pre);
+
+        const actions = document.createElement('div');
+        actions.className = 'code-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'mini-btn';
+        copyBtn.textContent = 'Копирай';
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(code);
+          copyBtn.textContent = 'Копирано!';
+          setTimeout(() => (copyBtn.textContent = 'Копирай'), 1200);
+        };
+        actions.appendChild(copyBtn);
+
+        if (lang === 'html' || code.includes('<!DOCTYPE html') || code.includes('<html')) {
+          const prevBtn = document.createElement('button');
+          prevBtn.className = 'mini-btn';
+          prevBtn.textContent = 'Отвори Live Preview';
+          prevBtn.onclick = () => openLivePreview(code);
+          actions.appendChild(prevBtn);
+        }
+
+        container.appendChild(actions);
+        lastIdx = regex.lastIndex;
       }
 
-      messagesEl.appendChild(div);
+      if (lastIdx < text.length) {
+        const rest = document.createElement('div');
+        rest.style.whiteSpace = 'pre-wrap';
+        rest.textContent = text.slice(lastIdx);
+        container.appendChild(rest);
+      }
+    }
+
+    function renderMessages() {
+      const session = getActiveSession();
+      messagesEl.innerHTML = '';
+      session.messages.forEach((m) => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + m.role;
+
+        const head = document.createElement('div');
+        head.className = 'msg-head';
+        head.textContent = m.meta || (m.role === 'user' ? 'ТИ' : 'MARAUDER-AKU');
+        div.appendChild(head);
+
+        const body = document.createElement('div');
+        if (m.role === 'ai') {
+          renderFormattedContent(body, m.content || '');
+        } else {
+          body.textContent = m.content || '';
+        }
+        div.appendChild(body);
+
+        if (m.imageUrl) {
+          const img = document.createElement('img');
+          img.src = m.imageUrl;
+          div.appendChild(img);
+        }
+
+        messagesEl.appendChild(div);
+      });
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function speakText(text) {
       if (!ttsEnabled || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text.slice(0, 600));
-      utter.lang = /[а-яА-Я]/.test(text) ? 'bg-BG' : 'en-US';
+      const clean = text.replace(/```[\s\S]*?```/g, ' Кодовият блок е готов. ').slice(0, 500);
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = /[а-яА-Я]/.test(clean) ? 'bg-BG' : 'en-US';
       window.speechSynthesis.speak(utter);
     }
 
     function setAttachment(att) {
       currentAttachment = att;
       if (att) {
-        attachmentLabel.textContent = 'Прикачено: ' + att.name;
-        attachmentBar.classList.add('show');
+        attachLabel.textContent = 'Прикачено: ' + att.name;
+        attachBar.classList.add('show');
       } else {
-        attachmentBar.classList.remove('show');
+        attachBar.classList.remove('show');
       }
     }
 
-    document.getElementById('clearAttachBtn').addEventListener('click', () => setAttachment(null));
-    document.getElementById('attachBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('newChatBtn').onclick = () => createSession('Нов разговор');
+    document.getElementById('togglePreviewBtn').onclick = () => workspaceEl.classList.toggle('with-preview');
+    document.getElementById('closePreviewBtn').onclick = () => workspaceEl.classList.remove('with-preview');
+    document.getElementById('clearAttachBtn').onclick = () => setAttachment(null);
+    document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
 
-    document.getElementById('fileInput').addEventListener('change', (e) => {
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+      };
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.onclick = () => {
+        currentMode = chip.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === currentMode);
+        });
+        promptInput.value = chip.dataset.prompt;
+        sendPrompt();
+      };
+    });
+
+    document.getElementById('fileInput').onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -378,7 +614,7 @@
         });
       };
       reader.readAsDataURL(file);
-    });
+    };
 
     function stopMedia() {
       if (mediaStream) {
@@ -389,18 +625,18 @@
       videoEl.classList.remove('active');
     }
 
-    document.getElementById('camBtn').addEventListener('click', async () => {
+    document.getElementById('camBtn').onclick = async () => {
       if (mediaStream) { stopMedia(); return; }
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         videoEl.srcObject = mediaStream;
         videoEl.classList.add('active');
       } catch {
-        alert('Няма достъп до камерата в браузъра.');
+        alert('Няма достъп до камерата.');
       }
-    });
+    };
 
-    document.getElementById('screenBtn').addEventListener('click', async () => {
+    document.getElementById('screenBtn').onclick = async () => {
       if (mediaStream) { stopMedia(); return; }
       try {
         mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
@@ -409,82 +645,179 @@
       } catch {
         alert('Споделянето на екран беше отказано.');
       }
-    });
+    };
 
-    document.getElementById('snapBtn').addEventListener('click', () => {
+    function captureFrame() {
       if (!mediaStream || !videoEl.videoWidth) {
         alert('Първо пусни Камера или Екран.');
-        return;
+        return null;
       }
       const canvas = document.createElement('canvas');
       canvas.width = videoEl.videoWidth;
       canvas.height = videoEl.videoHeight;
       canvas.getContext('2d').drawImage(videoEl, 0, 0);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      setAttachment({ name: 'video-frame-' + Date.now() + '.jpg', type: 'image/jpeg', dataUrl });
-    });
+      return {
+        name: 'frame-' + Date.now() + '.jpg',
+        type: 'image/jpeg',
+        dataUrl: canvas.toDataURL('image/jpeg', 0.82)
+      };
+    }
+
+    document.getElementById('snapBtn').onclick = () => {
+      const frame = captureFrame();
+      if (frame) setAttachment(frame);
+    };
+
+    document.getElementById('analyzeFrameBtn').onclick = () => {
+      const frame = captureFrame();
+      if (!frame) return;
+      setAttachment(frame);
+      if (!promptInput.value.trim()) {
+        promptInput.value = 'Анализирай какво се вижда на този кадър и дай конкретни препоръки.';
+      }
+      sendPrompt();
+    };
 
     const ttsBtn = document.getElementById('ttsBtn');
-    ttsBtn.addEventListener('click', () => {
+    ttsBtn.onclick = () => {
       ttsEnabled = !ttsEnabled;
-      ttsBtn.textContent = ttsEnabled ? 'Глас отговор: ВКЛ' : 'Глас отговор: ИЗКЛ';
+      ttsBtn.textContent = ttsEnabled ? 'Глас: ВКЛ' : 'Глас: ИЗКЛ';
       if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    });
+    };
 
     const micBtn = document.getElementById('micBtn');
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRec) {
       const recognition = new SpeechRec();
       recognition.lang = 'bg-BG';
-      recognition.interimResults = false;
       recognition.onstart = () => micBtn.classList.add('recording');
       recognition.onend = () => micBtn.classList.remove('recording');
       recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         promptInput.value = (promptInput.value + ' ' + transcript).trim();
       };
-      micBtn.addEventListener('click', () => {
+      micBtn.onclick = () => {
         try { recognition.start(); } catch {}
-      });
+      };
     } else {
-      micBtn.addEventListener('click', () => alert('Браузърът не поддържа Web Speech API. Ползвай Chrome/Edge.'));
+      micBtn.onclick = () => alert('Ползвай Chrome или Edge за гласов вход.');
     }
+
+    stopBtn.onclick = () => {
+      if (activeAbortController) {
+        activeAbortController.abort();
+        activeAbortController = null;
+      }
+      stopBtn.classList.remove('show');
+    };
 
     async function sendPrompt() {
       const text = promptInput.value.trim();
       if (!text && !currentAttachment) return;
 
+      const session = getActiveSession();
+      if (session.title === 'Нов разговор' && text) {
+        session.title = text.slice(0, 32);
+        renderSessions();
+      }
+
       const att = currentAttachment;
       const previewImg = att && att.type.startsWith('image/') ? att.dataUrl : null;
-      addMessage('user', text || '[Изпратен медиен файл]', 'ТИ • ' + currentMode.toUpperCase(), previewImg);
-      history.push({ role: 'user', content: text || att.name });
+      session.messages.push({
+        role: 'user',
+        meta: 'ТИ • ' + currentMode.toUpperCase(),
+        content: text || '[Медиен кадър]',
+        imageUrl: previewImg
+      });
+
+      const aiMsg = {
+        role: 'ai',
+        meta: 'MARAUDER-AKU • генерира...',
+        content: ''
+      };
+      session.messages.push(aiMsg);
+      renderMessages();
 
       promptInput.value = '';
       setAttachment(null);
 
+      activeAbortController = new AbortController();
+      stopBtn.classList.add('show');
+      const startedAt = performance.now();
+
       try {
-        const res = await fetch('/api/chat', {
+        const res = await fetch('/api/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, mode: currentMode, history, attachment: att })
+          signal: activeAbortController.signal,
+          body: JSON.stringify({
+            message: text,
+            mode: currentMode,
+            history: session.messages.slice(-10, -1),
+            attachment: att
+          })
         });
-        const data = await res.json();
-        const reply = data.reply || data.error || 'Грешка при отговора.';
-        addMessage('ai', reply, 'MARAUDER-AKU • ' + (data.engine || 'AI'));
-        history.push({ role: 'assistant', content: reply });
-        speakText(reply);
-      } catch {
-        addMessage('ai', 'Грешка при връзка със сървъра.', 'SYSTEM');
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let engineName = 'AI';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop() || '';
+
+          for (const block of events) {
+            const lines = block.split('\n');
+            let ev = 'message';
+            let dataStr = '';
+            for (const l of lines) {
+              if (l.startsWith('event:')) ev = l.slice(6).trim();
+              if (l.startsWith('data:')) dataStr += l.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const payload = JSON.parse(dataStr);
+            if (ev === 'meta' && payload.engine) {
+              engineName = payload.engine;
+              aiMsg.meta = 'MARAUDER-AKU • ' + engineName;
+            } else if (ev === 'token' && payload.text) {
+              aiMsg.content += payload.text;
+              renderMessages();
+            }
+          }
+        }
+
+        const sec = ((performance.now() - startedAt) / 1000).toFixed(2);
+        aiMsg.meta = 'MARAUDER-AKU • ' + engineName + ' • ' + sec + 's';
+        renderMessages();
+        saveSessions();
+        speakText(aiMsg.content);
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          aiMsg.meta = 'MARAUDER-AKU • Спряно от потребителя';
+        } else {
+          aiMsg.content = 'Грешка при стрийминга със сървъра.';
+        }
+        renderMessages();
+        saveSessions();
+      } finally {
+        stopBtn.classList.remove('show');
+        activeAbortController = null;
       }
     }
 
-    document.getElementById('sendBtn').addEventListener('click', sendPrompt);
+    document.getElementById('sendBtn').onclick = sendPrompt;
     promptInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         sendPrompt();
       }
     });
+
+    loadSessions();
   </script>
 </body>
 </html>
