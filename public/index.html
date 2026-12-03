@@ -255,6 +255,17 @@
       margin-top: 8px;
       display: block;
     }
+    .artifact-select {
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .artifact-header {
       display: flex;
       align-items: center;
@@ -453,6 +464,16 @@
           <div class="btn-row" style="flex:0;">
             <button class="tool-btn active" id="tabCodeBtn" style="flex:0;">Kod</button>
             <button class="tool-btn" id="tabPreviewBtn" style="flex:0;">Pregled</button>
+            <select class="artifact-select" id="downloadFormatSelect" title="Format za svalqne">
+              <option value="auto">Format: Avto</option>
+              <option value="php">WordPress (.php)</option>
+              <option value="html">HTML (.html)</option>
+              <option value="js">JavaScript (.js)</option>
+              <option value="css">CSS (.css)</option>
+              <option value="json">JSON (.json)</option>
+              <option value="txt">Text / WP Snippet (.txt)</option>
+            </select>
+            <button class="tool-btn" id="downloadCodeBtn" style="flex:0;">Svali fail</button>
             <button class="tool-btn" id="copyCodeBtn" style="flex:0;">Kopirai</button>
           </div>
         </div>
@@ -541,11 +562,92 @@
       }
     });
 
-    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
-      if (!lastCodeBlock.code) return;
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const downloadCodeBtn = document.getElementById('downloadCodeBtn');
+    const downloadFormatSelect = document.getElementById('downloadFormatSelect');
+
+    async function copyTextToClipboard(text) {
+      if (!text) return false;
       try {
-        await navigator.clipboard.writeText(lastCodeBlock.code);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
       } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch {
+        return false;
+      }
+    }
+
+    function resolveDownloadMeta(block, selectedFmt) {
+      const lang = String(block.lang || 'text').toLowerCase();
+      let ext = selectedFmt;
+      if (!ext || ext === 'auto') {
+        if (lang === 'php') ext = 'php';
+        else if (lang === 'html') ext = 'html';
+        else if (lang === 'js' || lang === 'javascript') ext = 'js';
+        else if (lang === 'css') ext = 'css';
+        else if (lang === 'json') ext = 'json';
+        else ext = 'txt';
+      }
+
+      const mimeMap = {
+        php: 'application/x-httpd-php;charset=utf-8',
+        html: 'text/html;charset=utf-8',
+        js: 'application/javascript;charset=utf-8',
+        css: 'text/css;charset=utf-8',
+        json: 'application/json;charset=utf-8',
+        txt: 'text/plain;charset=utf-8'
+      };
+
+      const fileNameMap = {
+        php: 'marauder-wordpress-seo.php',
+        html: 'marauder-page.html',
+        js: 'marauder-module.js',
+        css: 'marauder-styles.css',
+        json: 'marauder-data.json',
+        txt: 'marauder-snippet.txt'
+      };
+
+      return {
+        ext,
+        mime: mimeMap[ext] || 'text/plain;charset=utf-8',
+        fileName: fileNameMap[ext] || ('marauder-code.' + ext)
+      };
+    }
+
+    copyCodeBtn.addEventListener('click', async () => {
+      const contentToCopy = lastCodeBlock.code || artifactCodeEl.textContent || '';
+      const ok = await copyTextToClipboard(contentToCopy);
+      const prev = copyCodeBtn.textContent;
+      copyCodeBtn.textContent = ok ? 'Kopirano!' : 'Greshka';
+      setTimeout(() => { copyCodeBtn.textContent = prev; }, 1400);
+    });
+
+    downloadCodeBtn.addEventListener('click', () => {
+      const contentToSave = lastCodeBlock.code || artifactCodeEl.textContent || '';
+      if (!contentToSave.trim()) return;
+      const meta = resolveDownloadMeta(lastCodeBlock, downloadFormatSelect.value);
+      const blob = new Blob([contentToSave], { type: meta.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = meta.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     function saveLocalState() {
