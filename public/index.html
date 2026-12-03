@@ -35,16 +35,28 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 20px;
-      background: rgba(16, 22, 34, 0.92);
+      padding: 12px 20px;
+      background: rgba(16, 22, 34, 0.94);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(8px);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .dot {
-      width: 12px; height: 12px; border-radius: 50%;
-      background: var(--red);
-      box-shadow: 0 0 14px var(--red);
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .crest-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 77, 94, 0.25), rgba(10, 14, 24, 0.95));
+      border: 1px solid rgba(255, 77, 94, 0.55);
+      box-shadow: 0 0 18px rgba(255, 59, 78, 0.28), inset 0 0 10px rgba(34, 211, 238, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crest-svg {
+      width: 34px;
+      height: 34px;
+      display: block;
     }
     .brand h1 {
       font-size: 19px;
@@ -249,7 +261,17 @@
 <body>
   <header>
     <div class="brand">
-      <span class="dot"></span>
+      <div class="crest-wrap" title="MARAUDER-AKU Crest">
+        <svg class="crest-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="MARAUDER-AKU emblem">
+          <path d="M32 4L54 13V31C54 45.5 44.6 55.8 32 60C19.4 55.8 10 45.5 10 31V13L32 4Z" fill="#0d111a" stroke="#ff4d5e" stroke-width="2.4"/>
+          <path d="M15 19L25 22L28 15L32 23L36 15L39 22L49 19L45 30L37 28L32 34L27 28L19 30L15 19Z" fill="#141925" stroke="#ff6b6b" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M32 10C35 14 35 18 32 21C29 18 29 14 32 10Z" fill="#ff5f6d"/>
+          <circle cx="26.5" cy="28" r="2.3" fill="#fde047"/>
+          <circle cx="37.5" cy="28" r="2.3" fill="#fde047"/>
+          <path d="M24 36C27 39 37 39 40 36" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M32 39C35.5 44 35 49 32 54C29 49 28.5 44 32 39Z" fill="#ff4d5e"/>
+        </svg>
+      </div>
       <h1>MARAUDER-AKU AI STUDIO</h1>
     </div>
     <div class="status-pill" id="engineBadge">Svurzvane s qdroto...</div>
