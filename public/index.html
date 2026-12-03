@@ -67,6 +67,12 @@
       color: transparent;
       font-weight: 800;
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .status-pill {
       font-size: 12px;
       font-weight: 700;
@@ -75,6 +81,10 @@
       background: #0d131f;
       border: 1px solid #1f5c3a;
       color: #4ade80;
+    }
+    .status-pill.offline {
+      border-color: #7f1d1d;
+      color: #fda4af;
     }
     .layout {
       flex: 1;
@@ -274,7 +284,10 @@
       </div>
       <h1>AI REALM</h1>
     </div>
-    <div class="status-pill" id="engineBadge">Svurzvane s qdroto...</div>
+    <div class="header-actions">
+      <button class="tool-btn" style="flex:0;" id="clearHistoryBtn" title="Izchisti lokalnata istoriq">Nova sesiq</button>
+      <div class="status-pill" id="engineBadge">Svurzvane s qdroto...</div>
+    </div>
   </header>
 
   <main class="layout">
@@ -308,12 +321,7 @@
     </aside>
 
     <section class="chat-box">
-      <div class="messages" id="messages">
-        <div class="msg ai">
-          <div class="msg-meta">MARAUDER-AKU • SYSTEM</div>
-          Dobre doshul v MARAUDER-AKU AI Studio. Izberi rejim otlqvo, pishi direktno, govori s mikrofona ili pusni kamera/ekran i snimai kadur za analiz.
-        </div>
-      </div>
+      <div class="messages" id="messages"></div>
 
       <div class="attachment-bar" id="attachmentBar">
         <span id="attachmentLabel">Prikachen fail</span>
@@ -334,43 +342,41 @@
   </footer>
 
   <script>
+    const STORAGE_KEY = 'marauder_ai_realm_state_v1';
     let currentMode = 'general';
     let ttsEnabled = true;
     let mediaStream = null;
     let currentAttachment = null;
-    const history = [];
+    let history = [];
 
     const messagesEl = document.getElementById('messages');
     const promptInput = document.getElementById('promptInput');
     const videoEl = document.getElementById('videoPreview');
     const attachmentBar = document.getElementById('attachmentBar');
     const attachmentLabel = document.getElementById('attachmentLabel');
+    const badgeEl = document.getElementById('engineBadge');
 
-    fetch('/api/status')
-      .then((r) => r.json())
-      .then((d) => {
-        const badge = document.getElementById('engineBadge');
-        if (d.ollama && d.ollama.online) {
-          badge.textContent = 'ONLINE • Ollama (' + d.ollama.models.length + ' modela)';
-        } else if (d.cloudAiConfigured) {
-          badge.textContent = 'ONLINE • Cloud LLM Active';
-        } else {
-          badge.textContent = 'ONLINE • Cloud Gateway Mode';
-        }
-      })
-      .catch(() => {
-        document.getElementById('engineBadge').textContent = 'OFFLINE';
-      });
+    function setBadge(text, offline = false) {
+      badgeEl.textContent = text;
+      badgeEl.classList.toggle('offline', Boolean(offline));
+    }
 
-    document.querySelectorAll('.mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentMode = btn.dataset.mode;
-      });
-    });
+    function saveLocalState() {
+      try {
+        const trimmed = history.slice(-30).map((item) => ({
+          role: item.role,
+          content: item.content,
+          meta: item.meta || ''
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: currentMode,
+          ttsEnabled,
+          history: trimmed
+        }));
+      } catch {}
+    }
 
-    function addMessage(role, text, meta, imageUrl) {
+    function addMessage(role, text, meta, imageUrl, persist = true) {
       const div = document.createElement('div');
       div.className = 'msg ' + role;
       const metaEl = document.createElement('div');
@@ -390,7 +396,96 @@
 
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      if (persist) {
+        history.push({ role, content: text, meta });
+        saveLocalState();
+      }
+      return bodyEl;
     }
+
+    function initWelcomeOrSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.mode) {
+            currentMode = parsed.mode;
+            document.querySelectorAll('.mode-btn').forEach((b) => {
+              b.classList.toggle('active', b.dataset.mode === currentMode);
+            });
+          }
+          if (typeof parsed.ttsEnabled === 'boolean') {
+            ttsEnabled = parsed.ttsEnabled;
+            document.getElementById('ttsBtn').textContent = ttsEnabled ? 'Glas otgovor: VKL' : 'Glas otgovor: IZKL';
+          }
+          if (Array.isArray(parsed.history) && parsed.history.length > 0) {
+            history = parsed.history;
+            for (const item of history) {
+              addMessage(
+                item.role === 'user' ? 'user' : 'ai',
+                item.content,
+                item.meta || (item.role === 'user' ? 'TI' : 'MARAUDER-AKU'),
+                null,
+                false
+              );
+            }
+            return;
+          }
+        }
+      } catch {}
+
+      addMessage(
+        'ai',
+        'Dobre doshul v AI REALM / MARAUDER-AKU Studio. Izberi rejim otlqvo, pishi direktno, govori s mikrofona ili pusni kamera/ekran i snimai kadur za analiz.',
+        'MARAUDER-AKU • SYSTEM',
+        null,
+        false
+      );
+    }
+
+    async function refreshServerStatus() {
+      if (!navigator.onLine) {
+        setBadge('OFFLINE • Lokalna pamet', true);
+        return;
+      }
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        const d = await r.json();
+        if (d.neuralLinkConfigured) {
+          setBadge('ONLINE • Neural Link Active', false);
+        } else {
+          setBadge('ONLINE • ' + (d.autonomousEngine || 'Autonomous Core'), false);
+        }
+      } catch {
+        setBadge('OFFLINE • Lokalna pamet', true);
+      }
+    }
+
+    window.addEventListener('online', refreshServerStatus);
+    window.addEventListener('offline', () => setBadge('OFFLINE • Lokalna pamet', true));
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        saveLocalState();
+      });
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      history = [];
+      messagesEl.innerHTML = '';
+      localStorage.removeItem(STORAGE_KEY);
+      addMessage(
+        'ai',
+        'Nova sesiq e startirana. Lokalnite suobshteniq sa izchisteni.',
+        'MARAUDER-AKU • SYSTEM',
+        null,
+        false
+      );
+    });
 
     function speakText(text) {
       if (!ttsEnabled || !('speechSynthesis' in window)) return;
@@ -476,6 +571,7 @@
       ttsEnabled = !ttsEnabled;
       ttsBtn.textContent = ttsEnabled ? 'Glas otgovor: VKL' : 'Glas otgovor: IZKL';
       if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveLocalState();
     });
 
     const micBtn = document.getElementById('micBtn');
@@ -497,31 +593,125 @@
       micBtn.addEventListener('click', () => alert('Brauzurut ne poddurja Web Speech API. Polzvai Chrome/Edge.'));
     }
 
+    function buildOfflineFallbackReply(text, mode, att) {
+      const summary = text || (att ? att.name : 'lokalna zadacha');
+      return (
+        'OFFLINE REJIM • Lokalna pamet na ustroystvoto\n\n' +
+        'Nqma aktivna mrejova vruzka kum survura, no suobshtenieto ti e zapazeno lokalno.\n' +
+        '• Rejim: ' + mode + '\n' +
+        '• Zadacha/bekap: ' + summary + '\n' +
+        '• Sledvashta stupka: shom se vuzstanovi internetut, izprati zadachata kum MARAUDER-AKU za pulna obrabotka.'
+      );
+    }
+
+    async function sendViaStream(payload, onMeta, onToken) {
+      const res = await fetch('/api/chat/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok || !res.body) {
+        throw new Error('Stream unavailable');
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let currentEvent = 'message';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          if (line.startsWith('event: ')) {
+            currentEvent = line.slice(7).trim();
+          } else if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              if (currentEvent === 'meta' && data.engine) {
+                onMeta(data.engine);
+              } else if (currentEvent === 'token' && typeof data.text === 'string') {
+                onToken(data.text);
+              }
+            } catch {}
+          }
+        }
+      }
+    }
+
     async function sendPrompt() {
       const text = promptInput.value.trim();
       if (!text && !currentAttachment) return;
 
       const att = currentAttachment;
       const previewImg = att && att.type.startsWith('image/') ? att.dataUrl : null;
-      addMessage('user', text || '[Izpraten medien fail]', 'TI • ' + currentMode.toUpperCase(), previewImg);
-      history.push({ role: 'user', content: text || att.name });
+      const payloadHistory = history.slice(-10).map((m) => ({ role: m.role, content: m.content }));
 
+      addMessage('user', text || '[Izpraten medien fail]', 'TI • ' + currentMode.toUpperCase(), previewImg, true);
       promptInput.value = '';
       setAttachment(null);
 
+      if (!navigator.onLine) {
+        setBadge('OFFLINE • Lokalna pamet', true);
+        const offlineReply = buildOfflineFallbackReply(text, currentMode, att);
+        addMessage('ai', offlineReply, 'MARAUDER-AKU • OFFLINE', null, true);
+        speakText(offlineReply);
+        return;
+      }
+
+      const bodyEl = addMessage('ai', 'Ob rabotva...', 'MARAUDER-AKU • STREAM', null, false);
+      const metaEl = bodyEl.previousElementSibling;
+      let streamedText = '';
+      let engineName = 'MARAUDER Autonomous Core';
+
       try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, mode: currentMode, history, attachment: att })
-        });
-        const data = await res.json();
-        const reply = data.reply || data.error || 'Greshka pri otgovora.';
-        addMessage('ai', reply, 'MARAUDER-AKU • ' + (data.engine || 'AI'));
-        history.push({ role: 'assistant', content: reply });
-        speakText(reply);
+        await sendViaStream(
+          { message: text, mode: currentMode, history: payloadHistory, attachment: att },
+          (eng) => {
+            engineName = eng;
+            if (metaEl) metaEl.textContent = 'MARAUDER-AKU • ' + engineName;
+          },
+          (chunk) => {
+            if (streamedText === '') bodyEl.textContent = '';
+            streamedText += chunk;
+            bodyEl.textContent = streamedText;
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+          }
+        );
+
+        if (!streamedText) {
+          throw new Error('Empty stream');
+        }
+        history.push({ role: 'assistant', content: streamedText, meta: 'MARAUDER-AKU • ' + engineName });
+        saveLocalState();
+        speakText(streamedText);
       } catch {
-        addMessage('ai', 'Greshka pri vruzka sus survura.', 'SYSTEM');
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, mode: currentMode, history: payloadHistory, attachment: att })
+          });
+          const data = await res.json();
+          const reply = data.reply || data.error || 'Greshka pri otgovora.';
+          if (metaEl) metaEl.textContent = 'MARAUDER-AKU • ' + (data.engine || 'AI');
+          bodyEl.textContent = reply;
+          history.push({ role: 'assistant', content: reply, meta: metaEl ? metaEl.textContent : 'MARAUDER-AKU' });
+          saveLocalState();
+          speakText(reply);
+        } catch {
+          setBadge('OFFLINE • Lokalna pamet', true);
+          const fallbackReply = buildOfflineFallbackReply(text, currentMode, att);
+          if (metaEl) metaEl.textContent = 'MARAUDER-AKU • OFFLINE';
+          bodyEl.textContent = fallbackReply;
+          history.push({ role: 'assistant', content: fallbackReply, meta: 'MARAUDER-AKU • OFFLINE' });
+          saveLocalState();
+          speakText(fallbackReply);
+        }
       }
     }
 
@@ -532,6 +722,9 @@
         sendPrompt();
       }
     });
+
+    initWelcomeOrSavedState();
+    refreshServerStatus();
   </script>
 </body>
 </html>
